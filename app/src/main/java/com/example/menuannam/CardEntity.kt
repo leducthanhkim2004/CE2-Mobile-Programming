@@ -8,36 +8,124 @@ import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import kotlinx.serialization.Serializable
+import androidx.sqlite.db.SupportSQLiteQuery
+import androidx.room.RawQuery
+import android.content.Context
+import androidx.room.RoomDatabase
+import androidx.room.Room
+import androidx.room.Database
 
-@Entity(tableName = "FlashCards", indices = [Index(
-    value = ["english_card", "vietnamese_card"],
-    unique = true
-)])
+
+
+// ======================= Entity =======================
+
+@Entity(
+    tableName = "FlashCards",
+    indices = [
+        Index(
+            value = ["english_card", "vietnamese_card"],
+            unique = true
+        )
+    ]
+)
+@Serializable
 data class FlashCard(
     @PrimaryKey(autoGenerate = true) val uid: Int,
     @ColumnInfo(name = "english_card") val englishCard: String?,
     @ColumnInfo(name = "vietnamese_card") val vietnameseCard: String?
 )
 
+// ======================= DAO =======================
+
 @Dao
 interface FlashCardDao {
+
+    // ----------------------- Common / All -----------------------
+    @RawQuery
+    fun checkpoint(supportSQLiteQuery: SupportSQLiteQuery): Int
+
     @Query("SELECT * FROM FlashCards")
     suspend fun getAll(): List<FlashCard>
+
+    @Insert
+    suspend fun insertAll(vararg flashCard: FlashCard)
+
+
+    // ----------------------- Based on ID -----------------------
 
     @Query("SELECT * FROM FlashCards WHERE uid IN (:flashCardIds)")
     suspend fun loadAllByIds(flashCardIds: IntArray): List<FlashCard>
 
     @Query("SELECT * FROM FlashCards WHERE uid = :id LIMIT 1")
-    suspend fun getById(id: Int): FlashCard?
+    suspend fun getFlashCardById(id: Int): FlashCard?
 
-    @Query("SELECT * FROM FlashCards WHERE english_card LIKE :english AND " +
-            "vietnamese_card LIKE :vietnamese LIMIT 1")
 
+    // ----------------------- Based on pair (EN/VN) -----------------------
+
+    // Tìm theo cặp từ (dùng LIKE + LIMIT 1)
+    @Query(
+        "SELECT * FROM FlashCards " +
+                "WHERE english_card LIKE :english AND vietnamese_card LIKE :vietnamese " +
+                "LIMIT 1"
+    )
     suspend fun findByCards(english: String, vietnamese: String): FlashCard
-    @Insert
-    suspend fun insertAll(vararg flashCard: FlashCard)
 
-    @Delete
-    suspend fun delete(flashCard: FlashCard)
+    // Tìm theo cặp từ (so sánh =, không LIKE)
+    @Query(
+        "SELECT * FROM FlashCards " +
+                "WHERE english_card = :english AND vietnamese_card = :vietnamese " +
+                "LIMIT 1"
+    )
+    suspend fun getFlashCardByPair(english: String, vietnamese: String): FlashCard?
+
+    // Xóa theo cặp từ
+    @Query(
+        "DELETE FROM FlashCards " +
+                "WHERE english_card = :english AND vietnamese_card = :vietnamese"
+    )
+    suspend fun deleteByCardPair(english: String, vietnamese: String)
+
+    @Query("SELECT * FROM FlashCards " +
+            "WHERE english_card LIKE '%' || :english || '%' " +
+            "AND vietnamese_card LIKE '%' || :vietnamese || '%' "
+    )
+    suspend fun searchFlashCardByPair(english: String, vietnamese: String): List<FlashCard>
+
+    @Query("UPDATE FlashCards " +
+            "SET english_card = :englishNew, " +
+            "vietnamese_card = :vietnameseNew " +
+            "WHERE english_card = :englishOld " +
+            "AND vietnamese_card = :vietnameseOld")
+    suspend fun updateFlashCardByPair( englishOld: String, vietnameseOld: String, englishNew: String,  vietnameseNew: String )
+
+    @Query("SELECT * FROM FlashCards ORDER BY RANDOM() LIMIT :size")
+    suspend fun getRandomFlashCards(size: Int): List<FlashCard>
+
+    @Query("SELECT * FROM FlashCards ORDER BY RANDOM() LIMIT :size")
+    suspend fun getLesson(size: Int): List<FlashCard>
+
 }
+@Database(entities = [FlashCard::class], version = 1)
+abstract class FlashCardDatabase : RoomDatabase() {
+    abstract fun flashCardDao(): FlashCardDao
 
+    companion object {
+        @Volatile // Ensures visibility to all threads
+        private var INSTANCE: FlashCardDatabase? = null
+
+        fun getDatabase(context: Context): FlashCardDatabase {
+            return INSTANCE ?: synchronized(this) {
+                val instance = Room.databaseBuilder(
+                    context.applicationContext, // Use application context to prevent memory leaks
+                    FlashCardDatabase::class.java,
+                    "FlashCardDatabase"
+                ).build()
+                INSTANCE = instance
+                // return instance
+                instance
+            }
+        }
+    }
+
+}

@@ -1,213 +1,95 @@
 plugins {
-
     alias(libs.plugins.android.application)
-
     alias(libs.plugins.kotlin.android)
-
-    alias(libs.plugins.kotlin.compose)
-
-    id("com.google.devtools.ksp")
+    alias(libs.plugins.compose.compiler)
 
     id("org.jetbrains.kotlin.plugin.serialization")
-
+    id("com.google.devtools.ksp")
 }
 
-
-
 android {
-
     namespace = "com.example.menuannam"
-
     compileSdk = 36
 
-
-
     defaultConfig {
-
         applicationId = "com.example.menuannam"
-
         minSdk = 26
-
         targetSdk = 36
-
         versionCode = 27
-
         versionName = "1.0"
-
-        //testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-
-
     }
-
-    // For Kotlin projects using KSP:
-
-    ksp {
-
-        arg("room.schemaLocation", "$projectDir/schemas")
-
-    }
-
-
-
 
     buildTypes {
-
         release {
-
             isMinifyEnabled = false
-
             isDebuggable = false
-
             proguardFiles(
-
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-
                 "proguard-rules.pro"
-
             )
-
         }
-
     }
 
-
-
-    //compileOptions {
-
-    //    sourceCompatibility = JavaVersion.VERSION_17 // Or your desired version
-
-    //    targetCompatibility = JavaVersion.VERSION_17 // Or your desired version
-
-    //}
-
     buildFeatures {
-
         compose = true
-
     }
 
     androidResources {
-
         generateLocaleConfig = true
-
     }
 
     compileOptions {
-
-        sourceCompatibility = JavaVersion.VERSION_21 // Or your desired version
-
-        targetCompatibility = JavaVersion.VERSION_21 // Or your desired version
-
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 
     testOptions {
-
         unitTests {
-
             isIncludeAndroidResources = true
-
         }
-
     }
-
-
-
 }
 
-
-
-configurations {
-
-    create("cleanedAnnotations")
-
-    implementation {
-
-//        //exclude(group = "org.jetbrains", module = "annotations")
-
-        exclude(group = "com.intellij", module = "annotations")
-
-    }
-
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
-
-
-
 
 dependencies {
-
     implementation(libs.androidx.core.ktx)
-
     implementation(libs.androidx.lifecycle.runtime.ktx)
-
     implementation(libs.androidx.activity.compose)
 
+    // Compose BOM (ONLY ONCE)
     implementation(platform(libs.androidx.compose.bom))
 
-    implementation(libs.androidx.material3)
-
-    implementation(libs.androidx.navigation.runtime.ktx)
-
-    implementation(libs.androidx.navigation.compose)
-
-    implementation(libs.androidx.navigation.testing)
-
-    implementation(libs.core.ktx)
-
-    implementation(libs.androidx.compose.ui.test.junit4)
-
-    implementation(libs.androidx.room.compiler)
-
-    implementation(libs.androidx.room.runtime)
-
+    // Compose core
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.runtime)
+    implementation(libs.androidx.material3)
 
-    testImplementation(libs.junit)
+    // Navigation
+    implementation(libs.androidx.navigation.compose)
 
-    testImplementation(libs.robolectric)
-
-    // Needed for createComposeRule(), but not for createAndroidComposeRule<YourActivity>():
-
-    debugImplementation(libs.androidx.compose.ui.test.manifest)
-
-
-
-    // androidTestImplementation(libs.androidx.junit)
-
-    // androidTestImplementation(libs.androidx.espresso.core)
-
-    // androidTestImplementation(platform(libs.androidx.compose.bom))
-
-    // Test rules and transitive dependencies:
-
-    // androidTestImplementation(libs.androidx.compose.ui.test.junit4)
-
-    // If this project uses any Kotlin source, use Kotlin Symbol Processing (KSP)
-
-    // See Add the KSP plugin to your project
-
+    // Room
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    implementation(libs.androidx.navigation.common.ktx)
     ksp(libs.androidx.room.compiler)
 
+    // Serialization / Network
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
+    implementation("com.squareup.retrofit2:retrofit:2.9.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.9.0")
 
+    // DataStore
+    implementation("androidx.datastore:datastore-preferences:1.2.0")
 
-    // optional - Kotlin Extensions and Coroutines support for Room
+    // Tests
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 
-    implementation(libs.androidx.room.ktx)
-
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0") // Or the latest version
-
-    implementation("androidx.navigation:navigation-compose:2.9.6") // Or a later version
-
-
-
-    // optional - Test helpers
-
-    // testImplementation(libs.androidx.room.testing)
-
-    // testImplementation(kotlin("test"))
-
-
-
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
